@@ -1,0 +1,30 @@
+# UI自动化探索引擎配置文件
+
+# 探索参数
+exploration:
+  max_iterations: 50              # 最大探索步数
+  wait_after_click: 1.5           # 点击后等待时间（秒）
+  initial_wait: 3.0               # 启动前等待时间（秒）
+
+# 自动化控制
+automation:
+  click_duration: 0.1             # 点击持续时间（秒）
+  mouse_speed: 0.3                # 鼠标移动速度（秒），0表示瞬移
+
+# Claude Code通信
+communication:
+  response_timeout: 300           # Claude响应超时时间（秒）
+  task_check_interval: 0.5        # 检查响应标志的间隔（秒）
+
+# 输出路径
+paths:
+  output_dir: "output"
+  screenshots_dir: "output/screenshots"
+  communication_dir: "output/communication"
+  state_dir: "output/state"
+  documentation_dir: "output/documentation"
+
+# 状态机参数
+state_machine:
+  similarity_threshold: 0.95      # 状态相似度阈值（用于判断是否为同一状态）
+  auto_save_interval: 5           # 自动保存间隔（每N次迭代）
