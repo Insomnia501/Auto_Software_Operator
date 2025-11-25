@@ -5,7 +5,7 @@
 
 import pyautogui
 import time
-from typing import Optional
+from typing import Optional, Tuple
 
 
 class UIControl:
@@ -25,7 +25,8 @@ class UIControl:
         # 禁用安全机制
         pyautogui.FAILSAFE = False
 
-    def click(self, x: int, y: int, button: str = 'left', clicks: int = 1) -> None:
+    def click(self, x: int, y: int, button: str = 'left', clicks: int = 1,
+              is_global_coords: bool = True, window_offset: Optional[Tuple[int, int]] = None) -> None:
         """
         点击指定坐标
 
@@ -34,34 +35,57 @@ class UIControl:
             y: y坐标
             button: 鼠标按钮 ('left', 'right', 'middle')
             clicks: 点击次数（1=单击，2=双击）
+            is_global_coords: 坐标是否为屏幕全局坐标（True表示全局，False表示窗口相对）
+            window_offset: 窗口位置 (window_x, window_y)，用于相对坐标转换
         """
-        print(f"[Control] 点击坐标 ({x}, {y}), 按钮={button}, 次数={clicks}")
+        actual_x = x
+        actual_y = y
+
+        # 如果是窗口相对坐标，需要转换为屏幕全局坐标
+        if not is_global_coords:
+            if window_offset:
+                window_x, window_y = window_offset
+                actual_x = window_x + x
+                actual_y = window_y + y
+                print(f"[Control] 坐标转换: 相对坐标({x}, {y}) + 窗口偏移({window_x}, {window_y}) = 全局坐标({actual_x}, {actual_y})")
+            else:
+                print(f"[Control] 警告: 未提供窗口位置，使用原始坐标({x}, {y})")
+                actual_x = x
+                actual_y = y
+
+        print(f"[Control] 点击坐标 ({actual_x}, {actual_y}), 按钮={button}, 次数={clicks}")
 
         # 移动到目标位置
-        pyautogui.moveTo(x, y, duration=self.mouse_speed)
+        pyautogui.moveTo(actual_x, actual_y, duration=self.mouse_speed)
 
         # 点击
-        pyautogui.click(x, y, clicks=clicks, button=button, duration=self.click_duration)
+        pyautogui.click(actual_x, actual_y, clicks=clicks, button=button, duration=self.click_duration)
 
-    def double_click(self, x: int, y: int) -> None:
+    def double_click(self, x: int, y: int, is_global_coords: bool = True,
+                     window_offset: Optional[Tuple[int, int]] = None) -> None:
         """
         双击指定坐标
 
         Args:
             x: x坐标
             y: y坐标
+            is_global_coords: 坐标是否为屏幕全局坐标
+            window_offset: 窗口位置，用于坐标转换
         """
-        self.click(x, y, clicks=2)
+        self.click(x, y, clicks=2, is_global_coords=is_global_coords, window_offset=window_offset)
 
-    def right_click(self, x: int, y: int) -> None:
+    def right_click(self, x: int, y: int, is_global_coords: bool = True,
+                    window_offset: Optional[Tuple[int, int]] = None) -> None:
         """
         右键点击指定坐标
 
         Args:
             x: x坐标
             y: y坐标
+            is_global_coords: 坐标是否为屏幕全局坐标
+            window_offset: 窗口位置，用于坐标转换
         """
-        self.click(x, y, button='right')
+        self.click(x, y, button='right', is_global_coords=is_global_coords, window_offset=window_offset)
 
     def move_to(self, x: int, y: int) -> None:
         """

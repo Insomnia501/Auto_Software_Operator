@@ -55,6 +55,9 @@ class ExplorationEngine:
         self.iteration = 0
         self.is_running = False
 
+        # 窗口位置缓存（用于坐标转换）
+        self.window_offset = None
+
     def start(self, initial_wait: float = 2.0) -> None:
         """
         开始探索
@@ -76,6 +79,16 @@ class ExplorationEngine:
         print("=" * 60)
 
         time.sleep(initial_wait)
+
+        # 获取并缓存窗口位置
+        print("\n[初始化] 获取窗口位置...")
+        bounds = self.capture.get_window_bounds()
+        if bounds:
+            window_x, window_y, window_w, window_h = bounds
+            self.window_offset = (window_x, window_y)
+            print(f"[初始化] 窗口位置: ({window_x}, {window_y}), 大小: {window_w}x{window_h}")
+        else:
+            print("[警告] 无法获取窗口位置，坐标转换可能失败")
 
         self.is_running = True
         self._exploration_loop()
@@ -110,6 +123,14 @@ class ExplorationEngine:
         state_dir = base_dir / "state"
         if state_dir.exists():
             for file in state_dir.iterdir():
+                if file.name != ".gitkeep" and file.is_file():
+                    file.unlink()
+                    cleaned_count += 1
+
+        # 清理documentation目录
+        doc_dir = base_dir / "documentation"
+        if doc_dir.exists():
+            for file in doc_dir.iterdir():
                 if file.name != ".gitkeep" and file.is_file():
                     file.unlink()
                     cleaned_count += 1
@@ -166,9 +187,14 @@ class ExplorationEngine:
                     print(f"  - 探索操作: {stats['explored_actions']}")
                     break
 
+                # 6. 执行动作前，确保应用在前台
+                print(f"\n[步骤6前] 确保应用在前台...")
+                self.capture.activate_target_app(verify=False)
+
                 # 6. 执行动作
                 print(f"\n[步骤6] 执行动作: {action['name']} at ({action['x']}, {action['y']})")
-                self.control.click(action['x'], action['y'])
+                # 使用窗口相对坐标，自动转换为全局坐标
+                self.control.click(action['x'], action['y'], is_global_coords=False, window_offset=self.window_offset)
 
                 # 7. 等待界面更新
                 print(f"\n[步骤7] 等待 {self.wait_after_click} 秒...")
