@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.core.capture import ScreenCapture
 from src.core.control import UIControl
 from src.core.claude_bridge import ClaudeCodeBridge
+from src.core.initial_prompt import SYSTEM_PROMPT, INITIAL_REPORT_TEMPLATE
 from src.exploration.state_machine import StateMachine
 
 
@@ -89,6 +90,19 @@ class ExplorationEngine:
             print(f"[初始化] 窗口位置: ({window_x}, {window_y}), 大小: {window_w}x{window_h}")
         else:
             print("[警告] 无法获取窗口位置，坐标转换可能失败")
+
+        # 初始化最终报告文件
+        print("\n[初始化] 初始化操作手册...")
+        final_report_path = Path("output/documentation/final_report.md")
+        final_report_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # 如果报告文件不存在，创建初始版本
+        if not final_report_path.exists():
+            with open(final_report_path, 'w', encoding='utf-8') as f:
+                f.write(INITIAL_REPORT_TEMPLATE)
+            print(f"[初始化] 已创建初始报告: {final_report_path}")
+        else:
+            print(f"[初始化] 报告文件已存在，将继续更新: {final_report_path}")
 
         self.is_running = True
         self._exploration_loop()
@@ -177,6 +191,9 @@ class ExplorationEngine:
                 # 5. 选择下一个动作
                 print(f"\n[步骤5] 选择下一步动作...")
                 action = self._select_action(response)
+
+                if action is not None:
+                    print(f"[步骤5] Claude建议的动作: {action['name']} at ({action['x']}, {action['y']}) - {action.get('description', '')}")
 
                 if action is None:
                     print("[完成] 没有更多可探索的操作")
